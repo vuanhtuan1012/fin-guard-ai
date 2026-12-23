@@ -2,7 +2,7 @@
 # @Date:   2026-12-21 22:38:44
 # @Email:  anh-tuan.vu@outlook.com
 # @Last Modified by:   VU Anh Tuan
-# @Last Modified time: 2026-12-23 19:13:22
+# @Last Modified time: 2026-12-23 19:17:09
 """
 Provide shared fixtures for tests.
 """
@@ -16,8 +16,8 @@ from finguard.models.financial_transaction import DataSource, EventType, Financi
 from finguard.models.ingestion import IngestionError, IngestionResult
 
 
-@pytest.fixture
-def valid_transaction() -> FinancialTransaction:
+@pytest.fixture(name="valid_transaction")
+def fixture_valid_transaction() -> FinancialTransaction:
     """Provide a valid financial transaction."""
     return FinancialTransaction(
         source=DataSource.MARKET,
@@ -73,3 +73,23 @@ def undefined_offset_timestamp() -> datetime:
             return None
 
     return datetime(2026, 12, 20, 20, 15, 3, tzinfo=InvalidTimezone())
+
+
+@pytest.fixture(name="valid_ingestion_error")
+def fixture_valid_ingestion_error() -> IngestionError:
+    """Provide a valid ingestion error."""
+    return IngestionError(
+        source=DataSource.MARKET,
+        row_number=2,
+        field="record_id",
+        message="record_id cannot be empty.",
+    )
+
+
+@pytest.fixture
+def valid_ingestion_result(valid_transaction, valid_ingestion_error) -> IngestionResult:
+    """Provide a valid ingestion result"""
+    return IngestionResult(
+        transactions=(valid_transaction,),
+        errors=(valid_ingestion_error,),
+    )
