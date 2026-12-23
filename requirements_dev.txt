@@ -1,0 +1,5 @@
+pytest
+ruff
+isort
+pylint
+pytest-cov
