@@ -2,7 +2,7 @@
 # @Date:   2026-12-22 19:16:10
 # @Email:  anh-tuan.vu@outlook.com
 # @Last Modified by:   VU Anh Tuan
-# @Last Modified time: 2026-12-23 02:49:23
+# @Last Modified time: 2026-12-24 16:18:44
 """
 Define domain models for ingestions.
 """
@@ -28,18 +28,18 @@ class IngestionError:
     def _validate_types(self) -> None:
         """Validate the types of all ingestion error fields."""
         if not isinstance(self.source, DataSource):
-            raise TypeError("source must be a DataSource instance.")
+            raise TypeError(f"source must be a DataSource instance: '{self.source}'")
         if type(self.row_number) is not int:  # pylint: disable=unidiomatic-typecheck
-            raise TypeError("row_number must be an integer.")
+            raise TypeError(f"row_number must be an integer: '{self.row_number}'")
         if self.field is not None and not isinstance(self.field, str):
-            raise TypeError("field must be a string or None.")
+            raise TypeError(f"field must be None or a string: '{self.field}'")
         if not isinstance(self.message, str):
-            raise TypeError("message must be a string.")
+            raise TypeError(f"message must be a string: '{self.message}'")
 
     def _validate_values(self) -> None:
         """Validate ingestion error field constraints."""
         if self.row_number <= 0:
-            raise ValueError("row_number must be a positive integer.")
+            raise ValueError(f"row_number must be a positive integer: '{self.row_number}'")
         if self.field is not None and not self.field.strip():
             raise ValueError("field must be None or non-empty string.")
         if not self.message.strip():
