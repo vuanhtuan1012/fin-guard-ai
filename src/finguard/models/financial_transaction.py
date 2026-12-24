@@ -2,7 +2,7 @@
 # @Date:   2026-12-21 15:48:10
 # @Email:  anh-tuan.vu@outlook.com
 # @Last Modified by:   VU Anh Tuan
-# @Last Modified time: 2026-12-22 13:03:38
+# @Last Modified time: 2026-12-24 17:34:51
 """
 Define domain models for financial transactions.
 """
@@ -46,62 +46,117 @@ class FinancialTransaction:
     instrument_id: str | None = None
 
     def __post_init__(self) -> None:
-        self._validate_types()
-        self._validate_values()
-        self._normalize_timestamp()
+        self.validate_source(self.source)
+        self.validate_record_id(self.record_id)
+        self.validate_transaction_code(self.transaction_code)
+        self.validate_transaction_timestamp(self.transaction_timestamp)
+        self.validate_event_type(self.event_type)
+        self.validate_quantity(self.quantity, self.event_type)
+        self.validate_price(self.price, self.event_type)
+        self.validate_amount(self.amount, self.event_type)
+        self.validate_currency(self.currency)
+        self.validate_instrument_id(self.instrument_id)
+        self._normalize_data()
 
-    def _validate_types(self) -> None:
-        """Validate the types of all transaction fields."""
-        if not isinstance(self.source, DataSource):
-            raise TypeError("source must be a DataSource instance.")
-        if not isinstance(self.record_id, str):
+    @staticmethod
+    def validate_source(source: DataSource) -> None:
+        """Validate that source is a DataSource instance."""
+        if not isinstance(source, DataSource):
+            raise TypeError(f"source must be a DataSource instance: '{source}'")
+
+    @staticmethod
+    def validate_record_id(record_id: str) -> None:
+        """Validate that record_id is a non-empty string."""
+        if not isinstance(record_id, str):
             raise TypeError("record_id must be a string.")
-        if not isinstance(self.transaction_code, str):
-            raise TypeError("transaction_code must be a string.")
-        if not isinstance(self.transaction_timestamp, datetime):
-            raise TypeError("transaction_timestamp must be a datetime.")
-        if type(self.quantity) is not int:  # pylint: disable=unidiomatic-typecheck
-            raise TypeError("quantity must be an integer.")
-        if not isinstance(self.price, Decimal):
-            raise TypeError("price must be a Decimal.")
-        if not isinstance(self.amount, Decimal):
-            raise TypeError("amount must be a Decimal.")
-        if not isinstance(self.currency, str):
-            raise TypeError("currency must be a string.")
-        if not isinstance(self.event_type, EventType):
-            raise TypeError("event_type must be an EventType instance.")
-        if self.instrument_id is not None and not isinstance(self.instrument_id, str):
-            raise TypeError("instrument_id must be None or a string.")
-
-    def _validate_values(self) -> None:
-        """Validate transaction field constraints."""
-        if not self.record_id.strip():
+        if not record_id.strip():
             raise ValueError("record_id cannot be empty.")
-        if not self.transaction_code.strip():
+
+    @staticmethod
+    def validate_transaction_code(transaction_code: str) -> None:
+        """Validate that transaction_code is a non-empty string."""
+        if not isinstance(transaction_code, str):
+            raise TypeError("transaction_code must be a string.")
+        if not transaction_code.strip():
             raise ValueError("transaction_code cannot be empty.")
-        if self.transaction_timestamp.tzinfo is None:
-            raise ValueError("transaction_timestamp must be timezone-aware.")
-        if self.transaction_timestamp.utcoffset() is None:
-            raise ValueError("transaction_timestamp must have a valid UTC offset.")
-        if self.event_type == EventType.TRADE and self.quantity <= 0:
-            raise ValueError(f"quantity must be greater than zero for {self.event_type.value}")
-        if not self.price.is_finite():
-            raise ValueError("price must be finite.")
-        if self.event_type == EventType.TRADE and self.price <= 0:
-            raise ValueError(f"price must be greater than zero for {self.event_type.value}")
-        if not self.amount.is_finite():
-            raise ValueError("amount must be finite.")
-        if self.event_type == EventType.TRADE and self.amount <= 0:
-            raise ValueError(f"amount must be greater than zero for {self.event_type.value}")
-        if not CURRENCY_PATTERN.fullmatch(self.currency):
-            raise ValueError("currency must be a 3-letter uppercase code.")
-        if self.instrument_id is not None and not self.instrument_id.strip():
+
+    @staticmethod
+    def validate_transaction_timestamp(transaction_timestamp: datetime) -> None:
+        """Validate that transaction_timestamp is a timezone-aware timestamp."""
+        if not isinstance(transaction_timestamp, datetime):
+            raise TypeError(f"transaction_timestamp must be a datetime: '{transaction_timestamp}'")
+        if transaction_timestamp.utcoffset() is None:
+            raise ValueError(
+                f"transaction_timestamp must have a valid UTC offset: '{transaction_timestamp}'"
+            )
+
+    @staticmethod
+    def validate_quantity(quantity: int, event_type: EventType) -> None:
+        """Validate that quantity is a positive integer when event_type is TRADE."""
+        FinancialTransaction.validate_event_type(event_type)
+        if type(quantity) is not int:  # pylint: disable=unidiomatic-typecheck
+            raise TypeError(f"quantity must be an integer: '{quantity}'")
+        if event_type == EventType.TRADE and quantity <= 0:
+            raise ValueError(
+                f"quantity must be greater than zero for {event_type.value}: '{quantity}'"
+            )
+
+    @staticmethod
+    def validate_price(price: Decimal, event_type: EventType) -> None:
+        """Validate that price is a positive Decimal when event_type is TRADE."""
+        FinancialTransaction.validate_event_type(event_type)
+        if not isinstance(price, Decimal):
+            raise TypeError(f"price must be a Decimal: '{price}'")
+        if not price.is_finite():
+            raise ValueError(f"price must be finite: '{price}'")
+        if event_type == EventType.TRADE and price <= 0:
+            raise ValueError(f"price must be greater than zero for {event_type.value}: '{price}'")
+
+    @staticmethod
+    def validate_amount(amount: Decimal, event_type: EventType) -> None:
+        """Validate that amount is a positive Decimal when event_type is TRADE."""
+        FinancialTransaction.validate_event_type(event_type)
+        if not isinstance(amount, Decimal):
+            raise TypeError(f"amount must be a Decimal: '{amount}'")
+        if not amount.is_finite():
+            raise ValueError(f"amount must be finite: '{amount}'")
+        if event_type == EventType.TRADE and amount <= 0:
+            raise ValueError(f"amount must be greater than zero for {event_type.value}: '{amount}'")
+
+    @staticmethod
+    def validate_currency(currency: str) -> None:
+        """Validate that currency is a 3-letter uppercase code."""
+        if not isinstance(currency, str):
+            raise TypeError(f"currency must be a string: '{currency}'")
+        if not CURRENCY_PATTERN.fullmatch(currency):
+            raise ValueError(f"currency must be a 3-letter uppercase code: '{currency}'")
+
+    @staticmethod
+    def validate_event_type(event_type: EventType) -> None:
+        """Validate that event_type is an EventType instance."""
+        if not isinstance(event_type, EventType):
+            raise TypeError(f"event_type must be an EventType instance: '{event_type}'")
+
+    @staticmethod
+    def validate_instrument_id(instrument_id: str | None) -> None:
+        """Validate that instrument_id is None or a non-empty string."""
+        if instrument_id is None:
+            return
+        if not isinstance(instrument_id, str):
+            raise TypeError(f"instrument_id must be None or a string: '{instrument_id}'")
+        if not instrument_id.strip():
             raise ValueError("instrument_id must be None or a non-empty string.")
 
-    def _normalize_timestamp(self) -> None:
-        """Convert the transaction timestamp to UTC."""
+    def _normalize_data(self) -> None:
+        """
+        Normalize the transaction timestamp and identifiers.
+        """
         object.__setattr__(
             self,
             "transaction_timestamp",
             self.transaction_timestamp.astimezone(UTC),
         )
+        object.__setattr__(self, "record_id", self.record_id.strip())
+        object.__setattr__(self, "transaction_code", self.transaction_code.strip())
+        if isinstance(self.instrument_id, str):
+            object.__setattr__(self, "instrument_id", self.instrument_id.strip())
