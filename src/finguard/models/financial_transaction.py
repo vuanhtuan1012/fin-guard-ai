@@ -2,7 +2,7 @@
 # @Date:   2026-12-21 15:48:10
 # @Email:  anh-tuan.vu@outlook.com
 # @Last Modified by:   VU Anh Tuan
-# @Last Modified time: 2026-12-24 17:34:51
+# @Last Modified time: 2026-12-25 11:50:07
 """
 Define domain models for financial transactions.
 """
@@ -68,17 +68,17 @@ class FinancialTransaction:
     def validate_record_id(record_id: str) -> None:
         """Validate that record_id is a non-empty string."""
         if not isinstance(record_id, str):
-            raise TypeError("record_id must be a string.")
+            raise TypeError(f"record_id must be a string: '{record_id}'")
         if not record_id.strip():
-            raise ValueError("record_id cannot be empty.")
+            raise ValueError(f"record_id cannot be empty: '{record_id}'")
 
     @staticmethod
     def validate_transaction_code(transaction_code: str) -> None:
         """Validate that transaction_code is a non-empty string."""
         if not isinstance(transaction_code, str):
-            raise TypeError("transaction_code must be a string.")
+            raise TypeError(f"transaction_code must be a string: '{transaction_code}'")
         if not transaction_code.strip():
-            raise ValueError("transaction_code cannot be empty.")
+            raise ValueError(f"transaction_code cannot be empty: '{transaction_code}'")
 
     @staticmethod
     def validate_transaction_timestamp(transaction_timestamp: datetime) -> None:
@@ -145,7 +145,7 @@ class FinancialTransaction:
         if not isinstance(instrument_id, str):
             raise TypeError(f"instrument_id must be None or a string: '{instrument_id}'")
         if not instrument_id.strip():
-            raise ValueError("instrument_id must be None or a non-empty string.")
+            raise ValueError(f"instrument_id must be None or a non-empty string: '{instrument_id}'")
 
     def _normalize_data(self) -> None:
         """

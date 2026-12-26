@@ -2,16 +2,20 @@
 # @Date:   2026-12-21 22:38:44
 # @Email:  anh-tuan.vu@outlook.com
 # @Last Modified by:   VU Anh Tuan
-# @Last Modified time: 2026-12-23 19:17:09
+# @Last Modified time: 2026-12-26 12:16:27
 """
 Provide shared fixtures for tests.
 """
 
-from datetime import UTC, datetime, timedelta, timezone, tzinfo
+from collections.abc import Mapping
+from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 
+from finguard.ingestion.csv_loader import CSVLoader
 from finguard.models.financial_transaction import DataSource, EventType, FinancialTransaction
 from finguard.models.ingestion import IngestionError, IngestionResult
 
@@ -21,58 +25,16 @@ def fixture_valid_transaction() -> FinancialTransaction:
     """Provide a valid financial transaction."""
     return FinancialTransaction(
         source=DataSource.MARKET,
-        record_id="M001",
+        record_id="C001",
         transaction_code="TX100",
-        transaction_timestamp=datetime(2026, 12, 20, 20, 15, 3, tzinfo=UTC),
+        transaction_timestamp=datetime(2026, 12, 20, 20, 15, 4, tzinfo=UTC),
         quantity=10,
         price=Decimal("125.05"),
         amount=Decimal("1250.50"),
         currency="EUR",
+        instrument_id="FR0000120271",
         event_type=EventType.TRADE,
     )
-
-
-@pytest.fixture
-def invalid_currency() -> str:
-    """Provide a currency with an invalid format."""
-    return "eur"
-
-
-@pytest.fixture
-def naive_timestamp() -> datetime:
-    """Provide a naive transaction timestamp."""
-    return datetime(2026, 12, 20, 20, 15, 3)
-
-
-@pytest.fixture
-def utc_plus_one_timestamp() -> datetime:
-    """Provide a transaction timestamp with a UTC+1 offset."""
-    return datetime(2026, 12, 20, 20, 15, 3, tzinfo=timezone(timedelta(hours=1)))
-
-
-@pytest.fixture
-def utc_minus_one_timestamp() -> datetime:
-    """Provide a transaction timestamp with a UTC-1 offset."""
-    return datetime(2026, 12, 20, 20, 15, 3, tzinfo=timezone(timedelta(hours=-1)))
-
-
-@pytest.fixture
-def undefined_offset_timestamp() -> datetime:
-    """Provide a timestamp with an undefined UTC offset."""
-
-    class InvalidTimezone(tzinfo):
-        """Represent a timezone with an undefined UTC offset."""
-
-        def utcoffset(self, dt: datetime | None) -> timedelta | None:
-            return None
-
-        def dst(self, dt: datetime | None) -> timedelta | None:
-            return None
-
-        def tzname(self, dt: datetime | None) -> str | None:
-            return None
-
-    return datetime(2026, 12, 20, 20, 15, 3, tzinfo=InvalidTimezone())
 
 
 @pytest.fixture(name="valid_ingestion_error")
@@ -88,8 +50,39 @@ def fixture_valid_ingestion_error() -> IngestionError:
 
 @pytest.fixture
 def valid_ingestion_result(valid_transaction, valid_ingestion_error) -> IngestionResult:
-    """Provide a valid ingestion result"""
+    """Provide a valid ingestion result."""
     return IngestionResult(
         transactions=(valid_transaction,),
         errors=(valid_ingestion_error,),
+    )
+
+
+@pytest.fixture
+def valid_csv_loader(tmp_path: Path) -> CSVLoader:
+    """Provide a valid CSV loader." """
+    file_path = tmp_path / "transactions.csv"
+    file_path.write_text(
+        "record_id,transaction_code,timestamp,quantity,price,amount,currency,"
+        "instrument_id,event_type\n"
+        "C001,TX100,2026-12-20T20:15:04Z,10,125.05,1250.50,EUR,FR0000120271,TRADE\n",
+        encoding="utf-8",
+    )
+    return CSVLoader(file_path=file_path, source=DataSource.MARKET)
+
+
+@pytest.fixture
+def valid_transaction_record() -> Mapping[str, str]:
+    """Provide a valid transaction record."""
+    return MappingProxyType(
+        {
+            "record_id": "C001",
+            "transaction_code": "TX100",
+            "timestamp": "2026-12-20T20:15:04Z",
+            "quantity": "10",
+            "price": "125.05",
+            "amount": "1250.50",
+            "currency": "EUR",
+            "event_type": "TRADE",
+            "instrument_id": "FR0000120271",
+        }
     )

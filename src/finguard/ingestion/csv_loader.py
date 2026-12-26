@@ -2,7 +2,7 @@
 # @Date:   2026-12-23 19:57:06
 # @Email:  anh-tuan.vu@outlook.com
 # @Last Modified by:   VU Anh Tuan
-# @Last Modified time: 2026-12-24 15:42:41
+# @Last Modified time: 2026-12-25 11:56:20
 """
 Load and validate financial transaction data from CSV files.
 """
@@ -47,9 +47,9 @@ class CSVLoader:
     def __post_init__(self) -> None:
         """Validate the loader configuration."""
         if not isinstance(self.file_path, Path):
-            raise TypeError("file_path must be a Path instance.")
+            raise TypeError(f"file_path must be a Path instance: '{self.file_path}'")
         if not isinstance(self.source, DataSource):
-            raise TypeError("source must be a DataSource instance.")
+            raise TypeError(f"source must be a DataSource instance: '{self.source}'")
 
     def _validate_headers(self, headers: list[str] | None) -> None:
         """Validate the CSV headers against the required schema."""
@@ -61,11 +61,11 @@ class CSVLoader:
             header for header, freq in header_frequencies.items() if freq > 1
         )
         if duplicated_headers:
-            raise ValueError(f"duplicated headers: {', '.join(duplicated_headers)}")
+            raise ValueError(f"duplicated headers: '{', '.join(duplicated_headers)}'")
 
         missing_headers = sorted(self.REQUIRED_HEADERS - set(headers))
         if missing_headers:
-            raise ValueError(f"missing required headers: {', '.join(missing_headers)}.")
+            raise ValueError(f"missing required headers: '{', '.join(missing_headers)}'")
 
     @staticmethod
     def _parse_field(
@@ -144,7 +144,7 @@ class CSVLoader:
             )
             instrument_id = self._parse_field(
                 field="instrument_id",
-                value=record.get("instrument_id", "").strip() or None,
+                value=record.get("instrument_id"),
                 handled_exceptions=(TypeError, ValueError),
                 validator=Transaction.validate_instrument_id,
             )

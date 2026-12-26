@@ -2,18 +2,61 @@
 # @Date:   2026-12-21 22:38:19
 # @Email:  anh-tuan.vu@outlook.com
 # @Last Modified by:   VU Anh Tuan
-# @Last Modified time: 2026-12-22 19:13:21
+# @Last Modified time: 2026-12-26 12:20:22
 """
 Unit tests for financial transaction model.
 """
 
 import dataclasses
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from decimal import Decimal
 
 import pytest
 
 from finguard.models.financial_transaction import FinancialTransaction
+
+
+@pytest.fixture(name="invalid_currency")
+def fixture_invalid_currency() -> str:
+    """Provide a currency with an invalid format."""
+    return "eur"
+
+
+@pytest.fixture(name="naive_timestamp")
+def fixture_naive_timestamp() -> datetime:
+    """Provide a naive transaction timestamp."""
+    return datetime(2026, 12, 20, 20, 15, 3)
+
+
+@pytest.fixture(name="utc_plus_one_timestamp")
+def fixture_utc_plus_one_timestamp() -> datetime:
+    """Provide a transaction timestamp with a UTC+1 offset."""
+    return datetime(2026, 12, 20, 20, 15, 3, tzinfo=timezone(timedelta(hours=1)))
+
+
+@pytest.fixture(name="utc_minus_one_timestamp")
+def fixture_utc_minus_one_timestamp() -> datetime:
+    """Provide a transaction timestamp with a UTC-1 offset."""
+    return datetime(2026, 12, 20, 20, 15, 3, tzinfo=timezone(timedelta(hours=-1)))
+
+
+@pytest.fixture(name="undefined_offset_timestamp")
+def fixture_undefined_offset_timestamp() -> datetime:
+    """Provide a timestamp with an undefined UTC offset."""
+
+    class InvalidTimezone(tzinfo):
+        """Represent a timezone with an undefined UTC offset."""
+
+        def utcoffset(self, dt: datetime | None) -> timedelta | None:
+            return None
+
+        def dst(self, dt: datetime | None) -> timedelta | None:
+            return None
+
+        def tzname(self, dt: datetime | None) -> str | None:
+            return None
+
+    return datetime(2026, 12, 20, 20, 15, 3, tzinfo=InvalidTimezone())
 
 
 @pytest.mark.parametrize(
